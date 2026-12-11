@@ -1,4 +1,4 @@
-﻿# Shared helpers for the tests: hex codec, a check counter, vector files.
+# Shared helpers for the tests: hex codec, a check counter, vector files.
 import fs
 
 HEXCH: str = "0123456789abcdef"
@@ -73,7 +73,7 @@ def read_lines(path: str) -> list[str]:
     text = fs.read_text(path)
     out: list[str] = []
     for line in text.split("\n"):
-        t = line.strip()
+        t = line.replace("\r", "")
         if len(t) > 0:
             out.append(t)
     return out
