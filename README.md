@@ -2,6 +2,17 @@
 
 Compute SHA-256 digests of binary buffers in Tigr.
 
+## Capabilities
+
+Install with `daomai install tigr-sha256`. Imports: `sha256`. Dependencies: `tigr-bytesutil` (`byteints`, `hexcodec`). Verified targets: Windows x64 and Linux x64. See the [install commands and example](#install-and-import).
+
+| Task | Public API | Source owner |
+| --- | --- | --- |
+| Hash a binary buffer | `sha256`, `sha256_hex` | `sha256.tg` |
+| Initialize SHA-256 state and compress a 64-byte block | `sha256_h0`, `sha256_compress` | `sha256.tg` |
+
+Input is a complete buffer of bytes in `0..255`. The block API requires caller-supplied padding.
+
 ## Install and import
 
 Run both commands in your project:
