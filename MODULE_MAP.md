@@ -1,36 +1,35 @@
-# Module map
+﻿# Module map
 
-Generated from the current .tg source tree for **tigr-sha256**.
+**tigr-sha256**: hashing (SHA-2 family, SHA-3, SHAKE) and constant-time helpers.
 
-- Distribution/import identifiers: `sha256`
+- Distribution: `tigr-sha256`. Import names: `sha256`, `sha2`, `sha3`, `subtle`.
+- Dependencies: none.
 
 ## Capabilities
 
-Install with `daomai install tigr-sha256`. Imports: `sha256`. Dependencies: `tigr-bytesutil` (`byteints`, `hexcodec`). Verified targets: Windows x64 and Linux x64. See the [install commands and example](README.md#install-and-import).
-
 | Task | Public API | Source owner |
 | --- | --- | --- |
-| Hash a binary buffer | `sha256`, `sha256_hex` | `sha256.tg` |
-| Initialize SHA-256 state and compress a 64-byte block | `sha256_h0`, `sha256_compress` | `sha256.tg` |
-
-Input is a complete buffer of bytes in `0..255`. The block API requires caller-supplied padding.
+| One-shot and streaming SHA-224/256/384/512/512-224/512-256 | `sha2.*` | `sha2/` |
+| SHA3 and SHAKE | `sha3.*` | `sha3/` |
+| Constant-time compare, select, zeroize | `subtle.*` | `subtle.tg` |
+| Original SHA-256 API | `sha256.*` | `sha256.tg` |
 
 ## Source ownership
 
-- `sha256.tg`
+- `sha256.tg`: original API and block helpers; imports `sha2._core256`, `sha2._hasher`.
+- `sha2/__init__.tg`: public one-shot functions and constructors; imports `sha2._hasher`.
+- `sha2/_hasher.tg`: class `Hasher` (variants 0-5); imports `sha2._core256`, `sha2._core512`.
+- `sha2/_core256.tg`: SHA-256/224 compression and IVs.
+- `sha2/_core512.tg`: SHA-512 family compression and IVs.
+- `sha3/__init__.tg`: public functions; imports `sha3._sponge`.
+- `sha3/_sponge.tg`: class `Sha3` (absorb, squeeze); imports `sha3._keccak`.
+- `sha3/_keccak.tg`: Keccak-f[1600].
+- `subtle.tg`: constant-time helpers.
 
 ## Public API
 
-- `sha256.tg` — `be_word_from(data: list[int], total_len: int, base: int)`
-- `sha256.tg` — `rotr32(x: u32, n: int)`
-- `sha256.tg` — `sha256_compress(h_in: Array[u32, 8], data: list[int], total_len: int, block_offset: int)`
-- `sha256.tg` — `sha256_h0()`
-- `sha256.tg` — `sha256_hex(data: list[int])`
-- `sha256.tg` — `sha256_k(i: int)`
-- `sha256.tg` — `sha256(data: list[int])`
-- `sha256.tg` — `u32_to_be_bytes(v: u32, out: list[int])`
-
-## Dependencies
-
-- `sha256.tg` → `byteints`
-- `sha256.tg` → `hexcodec`
+- `sha2`: `Hasher`, `new_hasher(name)`, `new_sha224/256/384/512/512_224/512_256()`, `sha224/256/384/512/512_224/512_256(data)` and `*_hex(data)`, `bytes_to_hex`.
+- `Hasher`: `update(data)`, `update_range(data, start, end)`, `digest()`, `hexdigest()`, `copy()`, `reset()`, `name()`, fields `block_size`, `digest_size`.
+- `sha3`: `Sha3`, `new_sha3_224/256/384/512()`, `new_shake128()`, `new_shake256()`, `sha3_224/256/384/512(data)`, `shake128(data, n)`, `shake256(data, n)`; `Sha3.read(n)`, `digest()`, `hexdigest()`, `update`, `update_range`, `copy`, `reset`.
+- `subtle`: `ct_eq_bytes`, `ct_eq_int`, `ct_is_zero`, `ct_select_int`, `ct_select_bytes`, `ct_less_int`, `zeroize`.
+- `sha256`: `sha256`, `sha256_hex`, `sha256_h0`, `sha256_k`, `sha256_compress`, `rotr32`, `be_word_from`, `u32_to_be_bytes`.

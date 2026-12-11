@@ -1,0 +1,113 @@
+﻿# Known-answer, streaming, differential and constant-time-helper tests.
+# Run from the repository root: daomai run --path . --path tests tests/test_sha2.tg
+from support import Checker, unhex, tohex, ascii_bytes, repeat_byte, read_lines
+from sha2 import new_hasher, new_sha256, new_sha512, sha224_hex, sha256_hex, sha384_hex, sha512_hex, sha512_224_hex, sha512_256_hex, sha256, sha512
+from sha256 import sha256 as legacy_sha256, sha256_hex as legacy_sha256_hex, sha256_h0, sha256_compress, sha256_k
+from subtle import ct_eq_bytes, ct_eq_int, ct_is_zero, ct_select_int, ct_select_bytes, ct_less_int, zeroize
+
+c = Checker()
+
+# FIPS 180-4 / NIST CAVP example vectors.
+abc = ascii_bytes("abc")
+empty: list[int] = []
+m448 = ascii_bytes("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")
+m896 = ascii_bytes("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu")
+million_a = repeat_byte(97, 1000000)
+
+c.eq("sha224 abc", sha224_hex(abc), "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7")
+c.eq("sha224 empty", sha224_hex(empty), "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f")
+c.eq("sha224 448", sha224_hex(m448), "75388b16512776cc5dba5da1fd890150b0c6455cb4f58b1952522525")
+c.eq("sha256 abc", sha256_hex(abc), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+c.eq("sha256 empty", sha256_hex(empty), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+c.eq("sha256 448", sha256_hex(m448), "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+c.eq("sha256 million a", sha256_hex(million_a), "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0")
+c.eq("sha384 abc", sha384_hex(abc), "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7")
+c.eq("sha384 empty", sha384_hex(empty), "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b")
+c.eq("sha384 896", sha384_hex(m896), "09330c33f71147e83d192fc782cd1b4753111b173b3b05d22fa08086e3b0f712fcc7c71a557e2db966c3e9fa91746039")
+c.eq("sha512 abc", sha512_hex(abc), "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+c.eq("sha512 empty", sha512_hex(empty), "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e")
+c.eq("sha512 896", sha512_hex(m896), "8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909")
+c.eq("sha512 million a", sha512_hex(million_a), "e718483d0ce769644e2e42c7bc15b4638e1f98b13b2044285632a803afa973ebde0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b")
+c.eq("sha512_224 abc", sha512_224_hex(abc), "4634270f707b6a54daae7530460842e20e37ed265ceee9a43e8924aa")
+c.eq("sha512_256 abc", sha512_256_hex(abc), "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23")
+c.eq("sha512_256 896", sha512_256_hex(m896), "3928e184fb8690f840da3988121d31be65cb9d3ef83ee6146feac861e19b563a")
+c.eq("sha512_224 896", sha512_224_hex(m896), "23fec5bb94d60b23308192640b0c453335d664734fe40e7268674af9")
+
+# Streaming: any split of the input gives the one-shot digest.
+msg: list[int] = []
+i = 0
+while i < 300:
+    msg.append((i * 31 + 7) & 255)
+    i = i + 1
+for name in ["sha224", "sha256", "sha384", "sha512", "sha512_224", "sha512_256"]:
+    whole = new_hasher(name)
+    whole.update(msg)
+    want = whole.hexdigest()
+    for step in [1, 3, 63, 64, 65, 127, 128, 129, 299]:
+        h = new_hasher(name)
+        pos = 0
+        while pos < len(msg):
+            end = pos + step
+            if end > len(msg):
+                end = len(msg)
+            h.update_range(msg, pos, end)
+            pos = end
+        c.eq("stream " + name + " step " + str(step), h.hexdigest(), want)
+
+# digest() does not disturb the state; copy() forks it.
+h = new_sha256()
+h.update(ascii_bytes("ab"))
+fork = h.copy()
+mid = h.hexdigest()
+h.update(ascii_bytes("c"))
+fork.update(ascii_bytes("x"))
+c.eq("digest then continue", h.hexdigest(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+c.eq("digest of prefix", mid, sha256_hex(ascii_bytes("ab")))
+c.eq("fork", fork.hexdigest(), sha256_hex(ascii_bytes("abx")))
+h.reset()
+c.eq("reset", h.hexdigest(), sha256_hex(empty))
+c.check("sizes", new_sha512().digest_size == 64 and new_sha512().block_size == 128 and new_sha256().block_size == 64)
+
+# Lengths around padding boundaries against the vector file made by Go
+# (cross-checked with the Rust sha2 crate, see tests/generators).
+lines = read_lines("tests/vectors/sha2.txt")
+n = 0
+for line in lines:
+    f = line.split("\t")
+    data = unhex(f[1])
+    h2 = new_hasher(f[0])
+    h2.update(data)
+    ok = tohex(h2.digest()) == f[2]
+    c.check("vector " + f[0] + " len " + str(len(data)), ok)
+    n = n + 1
+print("differential vectors: " + str(n))
+
+# Legacy v0.1 API keeps working.
+c.eq("legacy sha256", legacy_sha256_hex(abc), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+c.eq("legacy sha256 list", tohex(legacy_sha256(m448)), "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+padded: list[int] = [97, 98, 99, 0x80]
+while len(padded) < 62:
+    padded.append(0)
+padded.append(0)
+padded.append(24)
+st = sha256_compress(sha256_h0(), padded, 64, 0)
+c.check("legacy compress abc", int(st[0]) == 0xba7816bf and int(st[7]) == 0xf20015ad)
+c.check("legacy k", int(sha256_k(0)) == 0x428a2f98 and int(sha256_k(63)) == 0xc67178f2)
+
+# subtle
+c.check("ct_eq equal", ct_eq_bytes([1, 2, 3], [1, 2, 3]))
+c.check("ct_eq differ last", not ct_eq_bytes([1, 2, 3], [1, 2, 4]))
+c.check("ct_eq differ first", not ct_eq_bytes([0, 2, 3], [1, 2, 3]))
+c.check("ct_eq length", not ct_eq_bytes([1, 2], [1, 2, 3]))
+c.check("ct_eq empty", ct_eq_bytes([], []))
+c.check("ct_eq_int", ct_eq_int(5, 5) == 1 and ct_eq_int(5, 6) == 0 and ct_eq_int(0, 0) == 1 and ct_eq_int(0, 1) == 0)
+c.check("ct_is_zero", ct_is_zero(0) == 1 and ct_is_zero(7) == 0 and ct_is_zero(1 << 61) == 0)
+c.check("ct_select_int", ct_select_int(1, 10, 20) == 10 and ct_select_int(0, 10, 20) == 20)
+c.check("ct_select_bytes", ct_select_bytes(1, [1, 2], [3, 4]) == [1, 2] and ct_select_bytes(0, [1, 2], [3, 4]) == [3, 4])
+c.check("ct_less_int", ct_less_int(1, 2) == 1 and ct_less_int(2, 2) == 0 and ct_less_int(3, 2) == 0)
+z: list[int] = [9, 9, 9]
+zeroize(z)
+c.check("zeroize", z == [0, 0, 0])
+
+import sys
+sys.exit(c.finish())

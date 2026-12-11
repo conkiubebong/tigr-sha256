@@ -1,0 +1,66 @@
+﻿# SHA-3 / SHAKE tests: FIPS 202 examples, streaming, and the Go/Rust vectors.
+# Run from the repository root: daomai run --path . --path tests tests/test_sha3.tg
+from support import Checker, unhex, tohex, ascii_bytes, read_lines
+from sha3 import sha3_224, sha3_256, sha3_384, sha3_512, shake128, shake256, new_sha3_256, new_shake128, new_shake256
+
+c = Checker()
+abc = ascii_bytes("abc")
+empty: list[int] = []
+
+c.eq("sha3-224 empty", tohex(sha3_224(empty)), "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7")
+c.eq("sha3-256 empty", tohex(sha3_256(empty)), "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a")
+c.eq("sha3-256 abc", tohex(sha3_256(abc)), "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532")
+c.eq("sha3-384 empty", tohex(sha3_384(empty)), "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004")
+c.eq("sha3-512 empty", tohex(sha3_512(empty)), "a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26")
+c.eq("sha3-512 abc", tohex(sha3_512(abc)), "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0")
+c.eq("shake128 empty 16", tohex(shake128(empty, 16)), "7f9c2ba4e88f827d616045507605853e")
+c.eq("shake256 empty 32", tohex(shake256(empty, 32)), "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f")
+
+# Streaming and prefix reads.
+msg: list[int] = []
+i = 0
+while i < 400:
+    msg.append((i * 13 + 5) & 255)
+    i = i + 1
+whole = new_sha3_256()
+whole.update(msg)
+for step in [1, 7, 135, 136, 137, 399]:
+    h = new_sha3_256()
+    pos = 0
+    while pos < len(msg):
+        end = pos + step
+        if end > len(msg):
+            end = len(msg)
+        h.update_range(msg, pos, end)
+        pos = end
+    c.eq("sha3 stream step " + str(step), h.hexdigest(), whole.hexdigest())
+x = new_shake128()
+x.update(msg)
+long = x.read(500)
+c.check("shake prefix property", x.read(37) == long[0:37])
+c.check("shake read does not consume", x.read(500) == long)
+
+n = 0
+for line in read_lines("tests/vectors/sha3.txt"):
+    f = line.split("\t")
+    data = unhex(f[1])
+    want = f[2]
+    got = ""
+    if f[0] == "sha3_224":
+        got = tohex(sha3_224(data))
+    if f[0] == "sha3_256":
+        got = tohex(sha3_256(data))
+    if f[0] == "sha3_384":
+        got = tohex(sha3_384(data))
+    if f[0] == "sha3_512":
+        got = tohex(sha3_512(data))
+    if f[0] == "shake128":
+        got = tohex(shake128(data, 200))
+    if f[0] == "shake256":
+        got = tohex(shake256(data, 200))
+    c.check("vector " + f[0] + " len " + str(len(data)), got == want)
+    n = n + 1
+print("differential vectors: " + str(n))
+
+import sys
+sys.exit(c.finish())
