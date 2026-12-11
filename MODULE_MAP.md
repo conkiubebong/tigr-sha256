@@ -1,8 +1,8 @@
-﻿# Module map
+# Module map
 
 **tigr-sha256**: hashing (SHA-2 family, SHA-3, SHAKE) and constant-time helpers.
 
-- Distribution: `tigr-sha256`. Import names: `sha256`, `sha2`, `sha3`, `subtle`.
+- Distribution: `tigr-sha256`. Import names: `sha256`, `sha2`, `sha3`, `md5`, `sha1`, `subtle`.
 - Dependencies: none.
 
 ## Capabilities
@@ -11,6 +11,7 @@
 | --- | --- | --- |
 | One-shot and streaming SHA-224/256/384/512/512-224/512-256 | `sha2.*` | `sha2/` |
 | SHA3 and SHAKE | `sha3.*` | `sha3/` |
+| LEGACY MD5 and SHA-1 (not for security) | `md5.*`, `sha1.*` | `md5/`, `sha1/` |
 | Constant-time compare, select, zeroize | `subtle.*` | `subtle.tg` |
 | Original SHA-256 API | `sha256.*` | `sha256.tg` |
 
@@ -24,6 +25,7 @@
 - `sha3/__init__.tg`: public functions; imports `sha3._sponge`.
 - `sha3/_sponge.tg`: class `Sha3` (absorb, squeeze); imports `sha3._keccak`.
 - `sha3/_keccak.tg`: Keccak-f[1600].
+- `md5/__init__.tg`, `md5/_hasher.tg` (class `Hasher`), `md5/_core.tg` (compression); same layout in `sha1/`.
 - `subtle.tg`: constant-time helpers.
 
 ## Public API
@@ -33,3 +35,4 @@
 - `sha3`: `Sha3`, `new_sha3_224/256/384/512()`, `new_shake128()`, `new_shake256()`, `sha3_224/256/384/512(data)`, `shake128(data, n)`, `shake256(data, n)`; `Sha3.read(n)`, `digest()`, `hexdigest()`, `update`, `update_range`, `copy`, `reset`.
 - `subtle`: `ct_eq_bytes`, `ct_eq_int`, `ct_is_zero`, `ct_select_int`, `ct_select_bytes`, `ct_less_int`, `zeroize`.
 - `sha256`: `sha256`, `sha256_hex`, `sha256_h0`, `sha256_k`, `sha256_compress`, `rotr32`, `be_word_from`, `u32_to_be_bytes`.
+- `md5`, `sha1`: `new_md5()`/`new_sha1()` returning `Hasher` (same methods as `sha2.Hasher`), `md5(data)`, `md5_hex(data)`, `sha1(data)`, `sha1_hex(data)`, `bytes_to_hex`. Legacy, not for security.

@@ -1,0 +1,36 @@
+# Throughput benchmark for the legacy hashes. Build with --release and run:
+#   daomai build benchmarks/bench_legacy.tg --path . --release -o bench_legacy.exe
+import time
+from md5 import new_md5
+from sha1 import new_sha1
+
+def bench(name: str, mb: int) -> None:
+    n = 1024 * 1024
+    data: list[int] = []
+    i = 0
+    while i < n:
+        data.append((i * 7 + 3) & 255)
+        i = i + 1
+    if name == "md5":
+        h = new_md5()
+        t0: float = time.monotonic()
+        k = 0
+        while k < mb:
+            h.update(data)
+            k = k + 1
+        d = h.digest()
+        t1: float = time.monotonic()
+        print(name + ": " + str(mb / (t1 - t0)) + " MB/s")
+    else:
+        g = new_sha1()
+        t2: float = time.monotonic()
+        k2 = 0
+        while k2 < mb:
+            g.update(data)
+            k2 = k2 + 1
+        d2 = g.digest()
+        t3: float = time.monotonic()
+        print(name + ": " + str(mb / (t3 - t2)) + " MB/s")
+
+bench("md5", 16)
+bench("sha1", 16)

@@ -1,0 +1,79 @@
+# LEGACY hashes: MD5 and SHA-1 known answers, streaming and Go differential vectors.
+# Run from the repository root: daomai run --path . --path tests tests/test_legacy.tg
+from support import Checker, unhex, tohex, ascii_bytes, repeat_byte, read_lines
+from md5 import md5_hex, md5, new_md5
+from sha1 import sha1_hex, sha1, new_sha1
+
+c = Checker()
+abc = ascii_bytes("abc")
+empty: list[int] = []
+m448 = ascii_bytes("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")
+
+# RFC 1321 test suite.
+c.eq("md5 empty", md5_hex(empty), "d41d8cd98f00b204e9800998ecf8427e")
+c.eq("md5 a", md5_hex(ascii_bytes("a")), "0cc175b9c0f1b6a831c399e269772661")
+c.eq("md5 abc", md5_hex(abc), "900150983cd24fb0d6963f7d28e17f72")
+c.eq("md5 message digest", md5_hex(ascii_bytes("message digest")), "f96b697d7cb7938d525a2f31aaf161d0")
+c.eq("md5 alphabet", md5_hex(ascii_bytes("abcdefghijklmnopqrstuvwxyz")), "c3fcd3d76192e4007dfb496cca67e13b")
+c.eq("md5 alnum", md5_hex(ascii_bytes("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")), "d174ab98d277d9f5a5611c2c9f419d9f")
+c.eq("md5 digits", md5_hex(ascii_bytes("12345678901234567890123456789012345678901234567890123456789012345678901234567890")), "57edf4a22be3c955ac49da2e2107b67a")
+c.eq("md5 million a", md5_hex(repeat_byte(97, 1000000)), "7707d6ae4e027c70eea2a935c2296f21")
+
+# FIPS 180-4 examples.
+c.eq("sha1 empty", sha1_hex(empty), "da39a3ee5e6b4b0d3255bfef95601890afd80709")
+c.eq("sha1 abc", sha1_hex(abc), "a9993e364706816aba3e25717850c26c9cd0d89d")
+c.eq("sha1 448", sha1_hex(m448), "84983e441c3bd26ebaae4aa1f95129e5e54670f1")
+c.eq("sha1 million a", sha1_hex(repeat_byte(97, 1000000)), "34aa973cd4c4daa4f61eeb2bdbad27316534016f")
+
+c.check("sizes", new_md5().digest_size == 16 and new_md5().block_size == 64 and new_sha1().digest_size == 20 and new_sha1().block_size == 64)
+c.check("one-shot length", len(md5(abc)) == 16 and len(sha1(abc)) == 20)
+
+# Streaming: any split of the input gives the one-shot digest; digest() keeps the state.
+msg: list[int] = []
+i = 0
+while i < 300:
+    msg.append((i * 31 + 7) & 255)
+    i = i + 1
+want_md5 = md5_hex(msg)
+want_sha1 = sha1_hex(msg)
+for step in [1, 3, 55, 56, 57, 63, 64, 65, 127, 128, 299]:
+    a = new_md5()
+    b = new_sha1()
+    pos = 0
+    while pos < len(msg):
+        end = pos + step
+        if end > len(msg):
+            end = len(msg)
+        a.update_range(msg, pos, end)
+        b.update_range(msg, pos, end)
+        pos = end
+    c.eq("md5 split " + str(step), a.hexdigest(), want_md5)
+    c.eq("sha1 split " + str(step), b.hexdigest(), want_sha1)
+h = new_sha1()
+h.update(ascii_bytes("ab"))
+mid = h.hexdigest()
+h.update(ascii_bytes("c"))
+c.eq("sha1 digest keeps state", h.hexdigest(), "a9993e364706816aba3e25717850c26c9cd0d89d")
+c.eq("sha1 prefix", mid, sha1_hex(ascii_bytes("ab")))
+k = h.copy()
+k.update([1])
+c.eq("copy independent", h.hexdigest(), "a9993e364706816aba3e25717850c26c9cd0d89d")
+h.reset()
+c.eq("reset", h.hexdigest(), "da39a3ee5e6b4b0d3255bfef95601890afd80709")
+
+# Differential vectors made by Go crypto/md5 and crypto/sha1.
+n = 0
+for line in read_lines("tests/vectors/legacy.txt"):
+    f = line.split("\t")
+    data = unhex(f[1])
+    got = ""
+    if f[0] == "md5":
+        got = md5_hex(data)
+    else:
+        got = sha1_hex(data)
+    c.check("vector " + f[0] + " len " + str(len(data)), got == f[2])
+    n = n + 1
+print("differential vectors: " + str(n))
+
+import sys
+sys.exit(c.finish())
