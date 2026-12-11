@@ -31,12 +31,7 @@
     }
   },
   "imports": [
-    "sha256",
-    "sha2",
-    "sha3",
-    "md5",
-    "sha1",
-    "subtle"
+    "sha256"
   ],
   "verified_targets": [
     "windows-x64",

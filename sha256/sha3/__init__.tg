@@ -4,7 +4,7 @@
 #   sha3_256([97, 98, 99])             # list of 32 bytes
 #   x = new_shake128(); x.update([1]); x.read(100)
 
-from sha3._sponge import Sha3
+from sha256.sha3._sponge import Sha3
 
 def new_sha3_224() -> Sha3:
     return Sha3(144, 28, 0x06)

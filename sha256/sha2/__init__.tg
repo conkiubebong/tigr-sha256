@@ -9,8 +9,8 @@
 #
 # Data is a list[int] of bytes 0..255.
 
-from sha2._hasher import Hasher, bytes_to_hex, variant_from_name
-from sha2._hasher import SHA224, SHA256, SHA384, SHA512, SHA512_224, SHA512_256
+from sha256.sha2._hasher import Hasher, bytes_to_hex, variant_from_name
+from sha256.sha2._hasher import SHA224, SHA256, SHA384, SHA512, SHA512_224, SHA512_256
 
 def new_hasher(name: str) -> Hasher:
     # name is "sha224", "sha256", "sha384", "sha512", "sha512_224" or "sha512_256".

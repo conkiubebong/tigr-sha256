@@ -1,5 +1,5 @@
 ﻿# Sponge on Keccak-f[1600]: SHA3-224/256/384/512 and SHAKE128/256.
-from sha3._keccak import keccak_f
+from sha256.sha3._keccak import keccak_f
 
 HEXD: str = "0123456789abcdef"
 
