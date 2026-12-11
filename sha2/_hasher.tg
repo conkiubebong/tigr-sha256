@@ -176,6 +176,11 @@ class Hasher:
         t = self.copy()
         return t._finish()
 
+    # Like digest() but consumes the state (call reset() before reusing it):
+    # saves the copy when the hasher is thrown away anyway, as in HMAC.
+    def finalize(self) -> list[int]:
+        return self._finish()
+
     def hexdigest(self) -> str:
         return bytes_to_hex(self.digest())
 

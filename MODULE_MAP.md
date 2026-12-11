@@ -29,7 +29,7 @@
 ## Public API
 
 - `sha2`: `Hasher`, `new_hasher(name)`, `new_sha224/256/384/512/512_224/512_256()`, `sha224/256/384/512/512_224/512_256(data)` and `*_hex(data)`, `bytes_to_hex`.
-- `Hasher`: `update(data)`, `update_range(data, start, end)`, `digest()`, `hexdigest()`, `copy()`, `reset()`, `name()`, fields `block_size`, `digest_size`.
+- `Hasher`: `update(data)`, `update_range(data, start, end)`, `digest()`, `finalize()`, `hexdigest()`, `copy()`, `reset()`, `name()`, fields `block_size`, `digest_size`.
 - `sha3`: `Sha3`, `new_sha3_224/256/384/512()`, `new_shake128()`, `new_shake256()`, `sha3_224/256/384/512(data)`, `shake128(data, n)`, `shake256(data, n)`; `Sha3.read(n)`, `digest()`, `hexdigest()`, `update`, `update_range`, `copy`, `reset`.
 - `subtle`: `ct_eq_bytes`, `ct_eq_int`, `ct_is_zero`, `ct_select_int`, `ct_select_bytes`, `ct_less_int`, `zeroize`.
 - `sha256`: `sha256`, `sha256_hex`, `sha256_h0`, `sha256_k`, `sha256_compress`, `rotr32`, `be_word_from`, `u32_to_be_bytes`.

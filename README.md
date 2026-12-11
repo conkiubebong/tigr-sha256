@@ -11,7 +11,7 @@ Install with `daomai install tigr-sha256`. Imports: `sha256`, `sha2`, `sha3`, `s
 | Task | Public API | Source owner |
 | --- | --- | --- |
 | One-shot SHA-224/256/384/512, SHA-512/224, SHA-512/256 | `sha2.sha256`, `sha2.sha512`, `sha2.sha256_hex`, ... | `sha2/__init__.tg` |
-| Streaming hash of any of the six | `sha2.Hasher` (`update`, `update_range`, `digest`, `hexdigest`, `copy`, `reset`), `new_sha256()`, `new_hasher("sha384")` | `sha2/_hasher.tg` |
+| Streaming hash of any of the six | `sha2.Hasher` (`update`, `update_range`, `digest`, `finalize`, `hexdigest`, `copy`, `reset`), `new_sha256()`, `new_hasher("sha384")` | `sha2/_hasher.tg` |
 | SHA3-224/256/384/512, SHAKE128/256 (streaming, any output length) | `sha3.sha3_256`, `sha3.shake128(data, n)`, `sha3.Sha3` | `sha3/` |
 | Constant-time compare and select, zeroing | `subtle.ct_eq_bytes`, `ct_eq_int`, `ct_select_bytes`, `ct_less_int`, `zeroize` | `subtle.tg` |
 | Original API (unchanged names) | `sha256.sha256`, `sha256_hex`, `sha256_h0`, `sha256_compress`, `sha256_k`, `be_word_from`, `rotr32`, `u32_to_be_bytes` | `sha256.tg` |
