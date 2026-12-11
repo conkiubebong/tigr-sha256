@@ -1,7 +1,7 @@
 {
   "name": "tigr-sha256",
   "description": "Tigr library exporting sha256.",
-  "latest": "v0.2.0",
+  "latest": "v0.2.1",
   "versions": {
     "v0.1.2": {
       "url": "https://github.com/conkiubebong/tigr-sha256/releases/download/v0.1.2/tigr-sha256-v0.1.2.zip",
@@ -14,6 +14,12 @@
     "v0.2.0": {
       "url": "https://github.com/conkiubebong/tigr-sha256/releases/download/v0.2.0/tigr-sha256-v0.2.0.zip",
       "sha256": "8bde46a75dee86c2f9072d5d5a7ab8fd9aea195608c37229e9d2549abd9b3142",
+      "date": "2026-12-12",
+      "dependencies": {}
+    },
+    "v0.2.1": {
+      "url": "https://github.com/conkiubebong/tigr-sha256/releases/download/v0.2.1/tigr-sha256-v0.2.1.zip",
+      "sha256": "f75c4b6bead289a68a7717f9953e3bd1ca30e15a34b2933be67a14ff99bd40fe",
       "date": "2026-12-12",
       "dependencies": {}
     }
