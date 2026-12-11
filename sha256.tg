@@ -6,8 +6,8 @@
 # faster than v0.1.x). The block-level helpers at the bottom keep their old
 # signatures; new code should use `sha2.Hasher`.
 
-from sha256.sha2._core256 import K256, sha256_blocks
-from sha256.sha2._hasher import Hasher, SHA256, bytes_to_hex
+from sha2._core256 import K256, sha256_blocks
+from sha2._hasher import Hasher, SHA256, bytes_to_hex
 
 def sha256(data: list[int]) -> list[int]:
     h = Hasher(SHA256)

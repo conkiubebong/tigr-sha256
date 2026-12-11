@@ -6,7 +6,7 @@
 #
 # Data is a list[int] of bytes 0..255.
 
-from sha256.md5._hasher import Hasher, bytes_to_hex
+from md5._hasher import Hasher, bytes_to_hex
 
 def new_md5() -> Hasher:
     return Hasher()

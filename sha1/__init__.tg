@@ -6,7 +6,7 @@
 #
 # Data is a list[int] of bytes 0..255.
 
-from sha256.sha1._hasher import Hasher, bytes_to_hex
+from sha1._hasher import Hasher, bytes_to_hex
 
 def new_sha1() -> Hasher:
     return Hasher()

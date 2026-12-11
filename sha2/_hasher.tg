@@ -2,8 +2,8 @@
 # One class (not one per width) so generic code such as HMAC can hold "a hash"
 # without traits or unions.
 
-from sha256.sha2._core256 import sha256_blocks, sha256_iv
-from sha256.sha2._core512 import sha512_blocks, sha512_iv
+from sha2._core256 import sha256_blocks, sha256_iv
+from sha2._core512 import sha512_blocks, sha512_iv
 
 # Variant ids.
 SHA224: int = 0
